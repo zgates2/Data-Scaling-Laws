@@ -1,0 +1,5 @@
+*.ckpt
+*.pth
+*.mp4
+data/
+outputs/
