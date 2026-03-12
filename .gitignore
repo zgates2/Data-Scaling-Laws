@@ -175,3 +175,16 @@ ckpt
 pretrained_model
 test_script
 test
+
+
+dataset/
+data/
+outputs/
+wandb/
+*.lprof
+*.log
+*.log.*
+*.log.*.*
+*.log.*.*.*
+*.log.*.*.*.*
+*.log.*.*.*.*.*

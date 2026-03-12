@@ -22,9 +22,11 @@ class Command(enum.Enum):
     SCHEDULE_WAYPOINT = 2
 
 tx_flangerot90_tip = np.identity(4)
-tx_flangerot90_tip[:3, 3] = np.array([-0.04, 0, 0.200])
+tx_flangerot90_tip[:3, 3] = np.array([ 0.04, 0.00, 0.270])
+# tx_flangerot90_tip[:3, 3] = np.array([-0.04, 0, 0.270])
 
-# 去掉X轴90度旋转，改为单位矩阵
+
+# X轴90度旋转
 tx_flangerot45_flangerot90 = np.identity(4)
 tx_flangerot45_flangerot90[:3,:3] = st.Rotation.from_euler('x', [np.pi/2]).as_matrix()
 
@@ -33,7 +35,13 @@ tx_flange_flangerot45 = np.identity(4)
 tx_flange_flangerot45[:3,:3] = st.Rotation.from_euler('z', np.pi/4).as_matrix()
 
 tx_flange_tip = tx_flange_flangerot45 @ tx_flangerot45_flangerot90 @ tx_flangerot90_tip
-tx_tip_flange = np.linalg.inv(tx_flange_tip)
+tx_tip_flange = np.linalg.inv(tx_flange_tip)# 执行动作 (pdb单步调试: 按c继续执行, 按q退出)
+                            # print(f"\n[PDB] Step {iter_idx}: About to execute {len(this_target_poses)} actions")
+                            # print(f"[PDB] Target poses:\n{this_target_poses}")
+                            # breakpoint()
+
+                            # # pdb恢复后重新计算时间戳，确保在未来
+                            # action_timestamps = (np.arange(len(this_target_poses), dtype=np.float64)) * dt + time.time() + 0.01
 
 class FrankaInterface:
     def __init__(self, ip='172.16.0.3', port=4242):
@@ -134,7 +142,13 @@ class FrankaInterpolationController(mp.Process):
         input_queue = SharedMemoryQueue.create_from_examples(
             shm_manager=shm_manager,
             examples=example,
-            buffer_size=256
+            buffer_size=256# 执行动作 (pdb单步调试: 按c继续执行, 按q退出)
+                            # print(f"\n[PDB] Step {iter_idx}: About to execute {len(this_target_poses)} actions")
+                            # print(f"[PDB] Target poses:\n{this_target_poses}")
+                            # breakpoint()
+
+                            # # pdb恢复后重新计算时间戳，确保在未来
+                            # action_timestamps = (np.arange(len(this_target_poses), dtype=np.float64)) * dt + time.time() + 0.01
         )
 
         # build ring buffer

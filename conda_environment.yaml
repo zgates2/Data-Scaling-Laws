@@ -16,7 +16,7 @@ dependencies:
   - py-opencv=4.7
   - ipykernel=6.23
   - matplotlib=3.7
-  #- av=10.0
+  - av=10.0
   - k3d=2.15
   - pyyaml=6.0
   - tqdm=4.65

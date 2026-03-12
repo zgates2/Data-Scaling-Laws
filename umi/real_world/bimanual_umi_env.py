@@ -595,7 +595,9 @@ class BimanualUmiEnv:
                     pose=r_actions,
                     target_time=new_timestamps[i] - r_latency
                 )
-                self.gripper_controller.move_gripper(g_actions, force_limit_nm=1.5)
+                if i == 0:
+                    self.gripper_controller.move_gripper(g_actions, force_limit_nm=1.5)
+        
                 # gripper.schedule_waypoint(
                 #     pos=g_actions,
                 #     target_time=new_timestamps[i] - g_latency

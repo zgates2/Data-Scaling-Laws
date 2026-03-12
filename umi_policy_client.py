@@ -215,7 +215,7 @@ class PolicyClient:
 @click.option('--camera-reorder', '-cr', default='0', help='Camera reorder indices')
 @click.option('--vis-camera-idx', default=0, type=int, help='Which camera to visualize')
 @click.option('--init-joints', '-j', is_flag=True, default=False, help='Initialize robot to home position')
-@click.option('--steps-per-inference', '-si', default=4, type=int, help='Action horizon for inference')
+@click.option('--steps-per-inference', '-si', default=1, type=int, help='Action horizon for inference')
 @click.option('--max-duration', '-md', default=2000000, type=float, help='Max duration per episode (seconds)')
 @click.option('--max-timesteps', '-mt', default=500, type=int, help='Max steps per episode')
 @click.option('--frequency', '-f', default=5, type=float, help='Control frequency (Hz)')
@@ -223,7 +223,7 @@ class PolicyClient:
 @click.option('--no-mirror', '-nm', is_flag=True, default=False, help='Disable mirror')
 @click.option('--mirror-swap', is_flag=True, default=False, help='Enable mirror swap')
 @click.option('--temporal-agg', is_flag=True, default=False, help='Enable temporal aggregation')
-@click.option('--ensemble-steps', type=int, default=4, help='Ensemble steps for temporal agg')
+@click.option('--ensemble-steps', type=int, default=8, help='Ensemble steps for temporal agg')
 def main(server_url, output, robot_config,
          camera_reorder, vis_camera_idx, init_joints,
          steps_per_inference, max_duration, max_timesteps,
@@ -277,7 +277,7 @@ def main(server_url, output, robot_config,
                 robot_down_sample_steps=down_sample_steps,
                 gripper_down_sample_steps=down_sample_steps,
                 # obs horizon (默认值，可以根据模型调整)
-                camera_obs_horizon=1,
+                camera_obs_horizon=2,
                 robot_obs_horizon=2,
                 gripper_obs_horizon=2,
                 no_mirror=no_mirror,
@@ -298,19 +298,33 @@ def main(server_url, output, robot_config,
                     # Wait for robot state buffer to fill
                     time.sleep(0.5)
 
-                    # Get current pose for reference
+                    # Get current pose for reference1.426010, 1.571342, -1.179061
                     obs = env.get_obs()
                     current_pos = obs['robot0_eef_pos'][-1]
                     current_rot = obs['robot0_eef_rot_axis_angle'][-1]
                     current_pose = np.concatenate([current_pos, current_rot])
                     print(f"Current EEF pose: {current_pose}")
 
-                    # Define target home pose - ADJUST THESE VALUES FOR YOUR SETUP!
+                    # Define target home pose - ADJUST THESE VALUES FOTOTAL=125.3723msR YOUR SETUP!
                     # Position: [x, y, z] in meters
                     # Rotation: axis-angle representation
+                    # target_home_pose = np.array([
+                    #     0.461525, 0.012424, 0.253867,      # x, y, z position1.426010, 1.571342, -1.179061
+                    #     -1.581865, 1.532763, -0.887445     # axis-angle rotation
+                    # ])
+                    # target_home_pose = np.array([
+                    #     0.467959, -0.004394, 0.154206,      # x, y, z position
+                    #     -1.663930, 1.561844, -0.925636     # axis-angle rotation
+                    # ])
+                    
+                    # target_home_pose = np.array([
+                    #      0.497524, 0.037813, 0.212450,      # x, y, z position
+                    #     -1.450700, 1.597360, -1.181150     # axis-angle rotation
+                    # ])
+                    
                     target_home_pose = np.array([
-                        0.461525, 0.012424, 0.253867,      # x, y, z position
-                        -1.581865, 1.532763, -0.887445     # axis-angle rotation
+                         0.555839, -0.081934, 0.221995,      # x, y, z position
+                        -2.116637, 0.819526, -0.431101     # axis-angle rotation
                     ])
                     print(f"Target home pose: {target_home_pose}")
 
@@ -446,12 +460,12 @@ def main(server_url, output, robot_config,
                         # if isinstance(raw_action, np.ndarray):
                         #     print(f"DEBUG: raw_action shape: {raw_action.shape}")
 
-                        # if raw_action is None or np.array(raw_action).size == 0:
-                        #     print("Warning: Received empty action from server!")
-                        #     continue
+                        if raw_action is None or np.array(raw_action).size == 0:
+                            print("Warning: Received empty action from server!")
+                            continue
                         
                         inference_time = time.time() - s
-                        print(f'Inference latency: {inference_time:.3f}s')
+                        print(f'Network latency: {inference_time:.3f}s')
 
                         if raw_action is None:
                             print("No action from server, skipping...")
@@ -538,14 +552,32 @@ def main(server_url, output, robot_config,
                                 this_target_poses = this_target_poses[is_new]
                                 action_timestamps = action_timestamps[is_new]
 
-                            # 执行动作
+                            # 截取中间步骤，丢弃 horizon 末端低质量动作
+                            exec_start = 0   # 跳过前几步（可能已过时）
+                            exec_end = 16    # 丢弃末端反向动作
+                            this_target_poses = this_target_poses[exec_start:exec_end]
+                            action_timestamps = action_timestamps[exec_start:exec_end]
+
+
+                        #    # 执行动作 (pdb单步调试: 按c继续执行, 按q退出)
+                        #     print(f"\n[PDB] Step {iter_idx}: About to execute {len(this_target_poses)} actions")
+                        #     print(f"[PDB] Target poses:\n{this_target_poses}")
+                        #     breakpoint()
+
+                        #     # pdb恢复后重新计算时间戳，确保在未来
+                        #     action_timestamps = (np.arange(len(this_target_poses), dtype=np.float64)) * dt + time.time() + 0.01
+
+                            # 单独发送夹爪指令（取截断前 action 的第0步，不受 exec_start 影响）
+                            gripper_target = action[3, 6]  # 第0步的 gripper width
+                            env.gripper_controller.move_gripper(gripper_target, force_limit_nm=1.5)
+
                             env.exec_actions(
                                 actions=this_target_poses,
                                 timestamps=action_timestamps,
                                 compensate_latency=True
                             )
-                            print(f"Step {iter_idx}: Submitted {len(this_target_poses)} actions")
-
+                            print(f"Step {iter_idx}: Submitted {len(this_target_poses)} actions, gripper={gripper_target:.4f}")
+                            # print(f"Step {iter_idx}: Submitted {len(this_target_poses)} actions")
                         # 可视化
                         vis_img = obs[f'camera{vis_camera_idx}_rgb'][-1]
                         text = f'Step: {iter_idx}, Time: {time.monotonic() - t_start:.1f}s'

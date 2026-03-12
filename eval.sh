@@ -1,4 +1,4 @@
-task_name="pour_water" # or "arrange_mouse" "fold_towel" "unplug_charger"
+task_name="unplug_charger" # or "arrange_mouse" "fold_towel" "unplug_charger"
 
 python eval_real.py \
 --robot_config=example/eval_robots_config.yaml \

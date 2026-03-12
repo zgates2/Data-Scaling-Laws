@@ -235,8 +235,8 @@ def main(input, output, robot_config,
                     # Position: [x, y, z] in meters
                     # Rotation: axis-angle representation
                     target_home_pose = np.array([
-                        0.461525, 0.012424, 0.253867,      # x, y, z position
-                        -1.581865, 1.532763, -0.887445     # axis-angle rotation
+                         0.497524, 0.037813, 0.212450,      # x, y, z position
+                        -1.450700, 1.597360, -1.181150     # axis-angle rotation
                     ])
                     print(f"Target home pose: {target_home_pose}")
 
